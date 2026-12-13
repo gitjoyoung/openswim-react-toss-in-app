@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘 자유수영 | 토스에서 가까운 수영장 찾기</title>
+<meta name="description" content="토스 미니앱 오늘 자유수영에서 주변 수영장의 자유수영 시간, 요금, 이용 조건을 확인하세요.">
+<link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;background:#f8fbff;color:#102a48;font:16px/1.6 system-ui,sans-serif;letter-spacing:-.04em;word-break:keep-all}
+header,main,footer{width:min(1120px,90%);margin:auto}
+header,footer,.row,.brand{display:flex;align-items:center;justify-content:space-between}
+header{height:92px}
+.brand{gap:10px;font-size:20px;font-weight:850}
+img{border-radius:10px}
+a{color:inherit;text-decoration:none;font-weight:650}
+a:hover{text-decoration:underline}
+main{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:30px 0 64px}
+small{color:#1465de;font-weight:750;font-size:15px}
+h1{font-size:clamp(42px,5vw,71px);letter-spacing:-.075em;line-height:1.16;margin:20px 0}
+strong{color:#126bf5}
+p{color:#52677e;font-size:19px;margin:24px 0 36px}
+button{font:inherit;letter-spacing:inherit;color:inherit;border:0;cursor:pointer;background:transparent}
+#copy{background:#1067ee;color:white;padding:15px 23px;border-radius:16px;font-weight:700}
+#copy:hover{background:#054ebf}
+#status{font-size:14px;height:30px;margin-top:10px}
+.pool{position:relative;isolation:isolate;overflow:hidden;border-radius:42px;display:grid;justify-items:center;padding:52px 0 26px;background:linear-gradient(135deg,#5fe2eb,#1199ed 75%)}
+.pool:before,.pool:after{content:"";position:absolute;inset:-55%;z-index:-1;transform:rotate(-28deg);background:linear-gradient(#ffffff30 1px,transparent 1px),linear-gradient(90deg,#ffffff30 1px,transparent 1px);background-size:44px 44px}
+.pool:after{inset:0 -50%;margin:auto;height:13px;background:repeating-linear-gradient(90deg,#fff 0 14px,#ff683e 14px 28px);box-shadow:0 5px 5px #0468aa55,0 210px #fff9,0 -210px #fff9}
+article{background:white;width:min(334px,91%);border-radius:38px;padding:26px 19px 16px;box-shadow:0 26px 50px #03477555;border:6px solid #123154}
+h2{margin:0;font-size:22px}
+.search{background:#f1f5fa;border-radius:13px;padding:11px;margin:18px 0;font-size:14px;color:#45617e}
+.row button{padding:6px 12px;border-radius:20px;background:#eef4fb;font-size:14px;font-weight:650}
+button[aria-pressed=true]{background:#176ff3;color:white}
+details{border-top:1px solid #e6eef6;padding:15px 0}
+#list{margin-top:18px;min-height:240px}
+summary{cursor:pointer;font-weight:720}
+summary span{float:right;font-size:13px;color:#087e69}
+details div{font-size:14px;color:#50647d;margin-top:10px;line-height:1.9}
+details button{color:#1164dc;padding:0;font-weight:700}
+aside{margin-top:28px;background:#064d88;color:white;font-size:13px;border-radius:20px;padding:6px 15px}
+footer{border-top:1px solid #dae5f1;padding:22px 0;color:#52677e;font-size:14px}
+@media(max-width:850px){main{grid-template-columns:1fr;gap:12px;padding-top:15px}section{text-align:center}header{height:74px}p{font-size:16px;margin:16px 0 23px}.pool{padding-top:30px}footer{flex-wrap:wrap;gap:10px}.brand{font-size:17px}article{padding-inline:14px}}
+</style>
+<header><div class="brand"><img src="icon.png" width="38" height="38" alt="">오늘 자유수영</div><a href="https://github.com/gitjoyoung/openswim-react-toss-in-app">GitHub ↗</a></header>
+<main>
+<section>
+<small>토스 미니앱 · Openswim</small>
+<h1>오늘은 어디서<br><strong>수영할까요?</strong></h1>
+<p>가까운 수영장을 거리순으로 찾고<br>자유수영 시간과 요금, 이용 조건을 확인하세요.</p>
+<button id="copy">토스에서 검색할 앱 이름 복사하기</button>
+<div id="status" role="status"></div>
+</section>
+<div class="pool">
+<article aria-label="앱 기능 체험">
+<div class="row"><h2>오늘 자유수영</h2><small>미리보기</small></div>
+<div class="search">◎　내 주변 수영장 · 가까운 순</div>
+<div class="row" id="filters"><button aria-pressed="true">오늘</button><button aria-pressed="false">주말</button><button aria-pressed="false">★ 즐겨찾기</button></div>
+<div id="list" aria-live="polite"></div>
+</article>
+<aside>체험용 예시입니다. 실제 운영 정보와 다릅니다.</aside>
+</div>
+</main>
+<footer><b>Openswim</b><span>방문 전 수영장 공식 공지에서 휴무와 일정 변경을 확인하세요.</span></footer>
+<script>
+const pools=[
+ ['물결수영장','450m','07:00, 19:00','토·일 14:00','4,000원'],
+ ['파랑체육센터','1.2km','12:00, 18:00','토 10:00 · 일 15:00','5,000원'],
+ ['햇살스포츠센터','2.4km','16:00','일 13:00 · 토 11:00','4,500원']
+]
+const saved=new Set(), list=document.querySelector('#list'), tabs=document.querySelectorAll('#filters button')
+function render(tab){
+ tabs.forEach((button,i)=>button.setAttribute('aria-pressed',i===tab))
+ list.replaceChildren()
+ pools.forEach(([name,distance,today,weekend,fee],i)=>{
+  if(tab===2&&!saved.has(i))return
+  const item=document.createElement('details')
+  item.open=!list.children.length
+  item.innerHTML=`<summary>${name}<span>${distance}</span></summary><div>${tab===1?'주말 '+weekend:'오늘 '+today} 부터 이용 가능<br>성인 1회 ${fee} · 수영모 필수<br><button></button></div>`
+  const star=item.querySelector('button')
+  function label(){star.textContent=saved.has(i)?'★ 즐겨찾기 해제':'☆ 즐겨찾기 추가'}
+  label()
+  star.onclick=()=>{
+   if(saved.has(i))saved.delete(i)
+   else saved.add(i)
+   if(tab===2)render(tab)
+   else label()
+  }
+  list.append(item)
+ })
+ if(!list.children.length)list.textContent='오늘 탭에서 수영장을 눌러 즐겨찾기에 추가해 보세요.'
+}
+tabs.forEach((button,i)=>button.onclick=()=>render(i))
+render(0)
+document.querySelector('#copy').onclick=async()=>{
+ const message=document.querySelector('#status')
+ try{
+  await navigator.clipboard.writeText('오늘 자유수영')
+  message.textContent='복사했어요. 토스 검색창에 붙여넣으세요.'
+ }catch{message.textContent='토스에서 ‘오늘 자유수영’을 검색하세요.'}
+}
+</script>
+</html>
